@@ -25,6 +25,10 @@ Webová stránka, která přepisuje hovory z Microsoft Teams (desktopové aplika
 
 **Sluchátka vs. reproduktory:** se sluchátky zvolte „Mám sluchátka“, pak se váš hlas spolehlivě označí jako „Já“. Při poslechu z reproduktorů by mikrofon zachytil i ostatní a text by se zdvojoval, proto zvolte „Bez sluchátek“: vše se přepíše jako jedna stopa a mluvčí rozliší Soniox.
 
+**Více monitorů:** nevadí, zvuk systému není vázaný na obrazovku. V dialogu sdílení můžete zvolit kteroukoli.
+
+**Když se nepřepisují ostatní:** prohlížeč nahrává výchozí výstup Windows. Pokud Teams hraje do jiného zařízení (např. sluchátka, zatímco výchozí jsou reproduktory monitoru), ze zvuku systému nic nepřijde. Aplikace na to po 30 sekundách ticha upozorní. Řešení: v Teams zvolte **Nastavení → Zařízení → Reproduktor** stejné zařízení jako ve Windows (nebo „Výchozí zařízení“).
+
 ## Omezení
 
 - Aplikace sama nepozná, že začal hovor, protože webová stránka nevidí do aplikace Teams. Přepis je potřeba spustit kliknutím.

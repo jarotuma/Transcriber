@@ -155,3 +155,37 @@ export class BackupRecorder {
     return new Blob(this.chunks, { type: this.recorder.mimeType || 'audio/webm' });
   }
 }
+
+/**
+ * Hlídá, jestli ve streamu něco zní. Když je déle než silenceMs úplné ticho
+ * (typicky Teams hraje do jiného zařízení, než které se nahrává), zavolá onChange(true).
+ * Vrací funkci pro ukončení hlídání.
+ */
+export function watchSilence(context, stream, { silenceMs = 30000, threshold = 0.0005, onChange }) {
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 2048;
+  const source = context.createMediaStreamSource(stream);
+  source.connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  let lastSoundAt = Date.now();
+  let silent = false;
+
+  const timer = setInterval(() => {
+    analyser.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const s of samples) sum += s * s;
+    const rms = Math.sqrt(sum / samples.length);
+    const now = Date.now();
+    if (rms > threshold) lastSoundAt = now;
+    const nowSilent = now - lastSoundAt >= silenceMs;
+    if (nowSilent !== silent) {
+      silent = nowSilent;
+      onChange(silent);
+    }
+  }, 500);
+
+  return () => {
+    clearInterval(timer);
+    source.disconnect();
+  };
+}

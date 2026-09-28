@@ -2,7 +2,15 @@ import { SonioxClient } from '@soniox/client';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 
-import { StreamSource, BackupRecorder, CaptureError, getMicrophoneStream, getSystemAudioStream, mixStreams } from './capture.js';
+import {
+  StreamSource,
+  BackupRecorder,
+  CaptureError,
+  getMicrophoneStream,
+  getSystemAudioStream,
+  mixStreams,
+  watchSilence,
+} from './capture.js';
 import { summarize, SUMMARY_MODELS } from './summary.js';
 import { loadSettings, saveSettings, loadMeetings, getMeeting, saveMeeting, deleteMeeting } from './storage.js';
 import {
@@ -25,6 +33,7 @@ const STOP_TIMEOUT_MS = 20000;
 const AUTOSAVE_MS = 10000;
 const LIVE_RENDER_MS = 400;
 const LIVE_MAX_UTTERANCES = 40;
+const SILENCE_WARNING_MS = 30000;
 
 const $ = (id) => document.getElementById(id);
 
@@ -175,6 +184,7 @@ async function startSession() {
 
   const startedAt = Date.now();
   const audioContext = new AudioContext();
+  audioContext.resume().catch(() => {});
   const channelDefs =
     mode === 'mixed'
       ? [{ id: 'all', label: 'Hovor', stream: mixStreams(audioContext, [mic, sys]), diarization: true }]
@@ -197,7 +207,14 @@ async function startSession() {
     errors: [],
     stopping: false,
     timers: [],
+    stopSilenceWatch: null,
   };
+  session.stopSilenceWatch = watchSilence(audioContext, sys, {
+    silenceMs: SILENCE_WARNING_MS,
+    onChange: (silent) => {
+      $('silence-warning').hidden = !silent;
+    },
+  });
 
   const client = new SonioxClient({
     config: { api_key: settings.sonioxApiKey, region: settings.sonioxRegion || undefined },
@@ -231,6 +248,7 @@ async function startSession() {
 
   $('live-title').textContent = session.title;
   $('live-transcript').replaceChildren();
+  $('silence-warning').hidden = true;
   $('stop').disabled = false;
   $('start').disabled = false;
   renderChannels();
@@ -360,6 +378,7 @@ async function stopSession(notice = '', { failed = false } = {}) {
   );
 
   session.timers.forEach(clearInterval);
+  session.stopSilenceWatch?.();
   let audio = null;
   if (session.backup) audio = await session.backup.stop();
   session.streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
