@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Přepis hovorů</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='11' y='3' width='10' height='17' rx='5' fill='%232563eb'/%3E%3Cpath d='M7 15a9 9 0 0 0 18 0M16 24v5' stroke='%232563eb' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header class="top">
+  <h1>Přepis hovorů</h1>
+  <button type="button" class="ghost" id="open-settings">Nastavení</button>
+</header>
+
+<main>
+  <p class="banner error" id="error" hidden></p>
+  <p class="banner warn" id="setup-hint" hidden>
+    Nejdřív v <a href="#" id="setup-link">Nastavení</a> vložte Soniox API klíč.
+  </p>
+
+  <!-- Nová schůzka -->
+  <section class="card" id="start-view">
+    <label class="field">
+      <span>Název schůzky</span>
+      <input type="text" id="meeting-title" autocomplete="off">
+    </label>
+    <fieldset class="field">
+      <legend>Jak posloucháte hovor?</legend>
+      <label class="radio"><input type="radio" name="mode" value="separate"> Mám sluchátka — můj hlas se přepíše zvlášť jako „Já“</label>
+      <label class="radio"><input type="radio" name="mode" value="mixed"> Bez sluchátek (reproduktory) — jedna společná stopa</label>
+    </fieldset>
+    <button type="button" class="primary big" id="start">● Spustit přepis</button>
+    <details class="howto">
+      <summary>Co se stane po kliknutí</summary>
+      <ol>
+        <li>Prohlížeč se zeptá na mikrofon — povolte.</li>
+        <li>Otevře se dialog sdílení. Zvolte <b>Celá obrazovka</b> a zapněte <b>Sdílet také zvuk systému</b>. Obraz se nikam neposílá, použije se jen zvuk.</li>
+        <li>Přepis běží na pozadí. Kartu nechte otevřenou, klidně ji minimalizujte.</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- Probíhající přepis -->
+  <section class="card" id="live-view" hidden>
+    <div class="live-head">
+      <span class="rec-dot" aria-hidden="true"></span>
+      <strong id="live-title"></strong>
+      <span class="timer" id="timer">00:00</span>
+    </div>
+    <ul class="channels" id="channels"></ul>
+    <div class="transcript live" id="live-transcript" aria-live="polite"></div>
+    <button type="button" class="danger big" id="stop">■ Ukončit přepis</button>
+  </section>
+
+  <!-- Hotový přepis -->
+  <section class="card" id="result-view" hidden>
+    <div class="result-head">
+      <input type="text" id="result-title" class="title-input" aria-label="Název schůzky">
+      <span class="muted" id="result-meta"></span>
+    </div>
+    <p class="banner warn" id="result-warning" hidden></p>
+    <div class="speakers" id="speakers"></div>
+    <div class="actions">
+      <button type="button" class="primary" id="summarize">Vytvořit shrnutí a úkoly</button>
+      <button type="button" id="copy-md">Kopírovat</button>
+      <button type="button" id="download-md">Stáhnout .md</button>
+      <button type="button" id="download-audio" hidden>Stáhnout zvuk</button>
+      <button type="button" class="ghost" id="new-meeting">Nová schůzka</button>
+    </div>
+    <article class="summary" id="summary" hidden></article>
+    <h2 class="section-title">Přepis</h2>
+    <div class="transcript" id="transcript"></div>
+  </section>
+
+  <!-- Historie -->
+  <section class="card" id="history-view">
+    <h2 class="section-title">Uložené přepisy</h2>
+    <p class="muted" id="history-empty">Zatím žádné. Přepisy se ukládají jen v tomto prohlížeči.</p>
+    <ul class="history" id="history"></ul>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form method="dialog" id="settings-form">
+    <h2>Nastavení</h2>
+
+    <h3>Přepis (Soniox)</h3>
+    <label class="field">
+      <span>Soniox API klíč</span>
+      <input type="password" name="sonioxApiKey" autocomplete="off" spellcheck="false">
+      <small>Získáte na <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a>.</small>
+    </label>
+    <label class="field">
+      <span>Region</span>
+      <select name="sonioxRegion">
+        <option value="">Výchozí (USA)</option>
+        <option value="eu">EU</option>
+      </select>
+      <small>EU jen pokud máte v Sonioxu projekt v EU regionu.</small>
+    </label>
+    <fieldset class="field">
+      <legend>Jazyky hovorů</legend>
+      <label class="check"><input type="checkbox" name="languages" value="cs"> čeština</label>
+      <label class="check"><input type="checkbox" name="languages" value="sk"> slovenština</label>
+      <label class="check"><input type="checkbox" name="languages" value="en"> angličtina</label>
+      <label class="check"><input type="checkbox" name="languages" value="de"> němčina</label>
+    </fieldset>
+    <label class="field">
+      <span>Odborné výrazy, jména, zkratky</span>
+      <textarea name="contextTerms" rows="3" placeholder="Jedno slovo nebo výraz na řádek, např. jména kolegů, produkty, zkratky"></textarea>
+      <small>Pomáhá správně rozpoznat neobvyklá slova.</small>
+    </label>
+    <label class="field">
+      <span>Moje jméno v přepisu</span>
+      <input type="text" name="myName" placeholder="Já" autocomplete="off">
+    </label>
+    <label class="check"><input type="checkbox" name="keepAudio"> Uchovat zvukový záznam hovoru ke stažení (jen do zavření stránky)</label>
+
+    <h3>Shrnutí a úkoly (Claude)</h3>
+    <label class="field">
+      <span>Claude API klíč</span>
+      <input type="password" name="claudeApiKey" autocomplete="off" spellcheck="false">
+      <small>Získáte na <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a>.</small>
+    </label>
+    <label class="field">
+      <span>Model</span>
+      <select name="claudeModel" id="model-select"></select>
+    </label>
+    <label class="field">
+      <span>Jazyk zápisu</span>
+      <select name="summaryLanguage">
+        <option value="cs">čeština</option>
+        <option value="sk">slovenština</option>
+        <option value="en">angličtina</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Vlastní pokyny k zápisu (nepovinné)</span>
+      <textarea name="summaryInstructions" rows="2" placeholder="Např. u úkolů uváděj i prioritu"></textarea>
+    </label>
+
+    <p class="muted small">Klíče i přepisy se ukládají jen v tomto prohlížeči (localStorage).</p>
+    <div class="actions end">
+      <button type="button" class="ghost" id="settings-cancel">Zrušit</button>
+      <button type="submit" class="primary">Uložit</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">/*SCRIPT*/</script>
+</body>
+</html>
